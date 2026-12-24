@@ -1,0 +1,29 @@
+{
+  "pet": {
+    "id": "main",
+    "surface": "auto"
+  },
+  "water": {
+    "enabled": true,
+    "intervalMin": 45,
+    "goalCups": 8,
+    "stageDelaysMin": [1, 2, 5]
+  },
+  "sitting": {
+    "enabled": true,
+    "thresholdMin": 60,
+    "stageDelaysMin": [2, 5]
+  },
+  "schedule": {
+    "workday": [
+      { "start": "09:00", "end": "17:30" }
+    ],
+    "weekendEnabled": false,
+    "weekend": [
+      { "start": "09:00", "end": "17:30" }
+    ]
+  },
+  "hideDurationMin": 3,
+  "idleThresholdMin": 5,
+  "statsEnabled": true
+}

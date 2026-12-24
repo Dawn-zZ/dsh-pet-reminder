@@ -1,0 +1,6 @@
+# dsh-pet-reminder 的 bundle patch：装上后 DSH 启动时自动叠进配置树。
+# 它自己不画宠物，只通过 dsh-pet 公开接口（/dsh-pet-7340）指挥已安装的 dsh-pet。
+- insert:
+    - id: dsh-pet-reminder
+      name: dsh-pet-reminder
+      config: {}
