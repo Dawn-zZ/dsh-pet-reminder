@@ -1,6 +1,6 @@
 {
   "name": "dsh-pet-reminder",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "description": "给 dsh-pet 的喝水提醒和久坐提醒：只通过 dsh-pet 公开接口指挥动作和气泡。",
   "icon": "icon.svg",
   "type": "module",

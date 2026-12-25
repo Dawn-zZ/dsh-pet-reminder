@@ -10,49 +10,56 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useCallback } = React
     const API = '/dsh-pet-reminder/api'
 
+    // 只使用 DSH 实际定义在 body 上的 --dsw-alias-* 主题变量；ok/warn 因原生绿色/琥珀色
+    // 在浅底上偏浅，用 .dpr-root 局部变量区分明暗两套色值，并同步原生表单控件的 color-scheme。
+    const THEME_CSS = '.dpr-root{--dpr-ok:#15803d;--dpr-warn:#a16207;color-scheme:light}'
+      + 'body[data-ds-dark-theme] .dpr-root{--dpr-ok:#4ade80;--dpr-warn:#fbbf24;color-scheme:dark}'
+    const textSecondary = 'var(--dsw-alias-label-secondary, #6b7280)'
+    const borderL2 = '1px solid var(--dsw-alias-border-l2, #e5e7eb)'
+    const boxBg = 'var(--dsw-alias-bg-base, rgba(127,127,127,0.04))'
     const css = {
-      wrap: { padding: '26px 30px 40px', maxWidth: 980, color: 'var(--text, #1f2328)', fontSize: 13.5, lineHeight: 1.65 },
+      wrap: { padding: '26px 30px 40px', maxWidth: 980, color: 'var(--dsw-alias-label-primary, #1f2328)', fontSize: 13.5, lineHeight: 1.65 },
       h1: { fontSize: 22, fontWeight: 600, margin: '0 0 6px', letterSpacing: '-0.01em' },
-      sub: { color: 'var(--text-secondary, #6b7280)', fontSize: 12.5, margin: 0, lineHeight: 1.65 },
-      card: { border: '1px solid var(--border, #e5e7eb)', borderRadius: 14, padding: '20px 22px', marginBottom: 16, background: 'var(--surface, transparent)' },
+      sub: { color: textSecondary, fontSize: 12.5, margin: 0, lineHeight: 1.65 },
+      card: { border: borderL2, borderRadius: 14, padding: '20px 22px', marginBottom: 16, background: 'var(--dsw-alias-settings-card-fill, var(--dsw-alias-bg-layer-1, transparent))' },
       cardHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 14 },
       h2: { fontSize: 15, fontWeight: 600, margin: 0 },
-      tabs: { display: 'flex', gap: 4, borderBottom: '1px solid var(--border, #e5e7eb)', margin: '20px 0 22px' },
-      tab: { padding: '9px 18px', border: 'none', borderBottom: '2px solid transparent', background: 'transparent', color: 'var(--text-secondary, #6b7280)', fontSize: 13.5, cursor: 'pointer', marginBottom: -1 },
-      tabActive: { color: '#2563eb', borderBottomColor: '#2563eb', fontWeight: 600 },
-      pill: { display: 'inline-flex', alignItems: 'center', padding: '5px 13px', borderRadius: 999, fontSize: 12, fontWeight: 500, whiteSpace: 'nowrap', flexShrink: 0, border: '1px solid var(--border, #e5e7eb)', background: 'var(--bg-subtle, rgba(127,127,127,0.05))' },
+      tabs: { display: 'flex', gap: 4, borderBottom: borderL2, margin: '20px 0 22px' },
+      tab: { padding: '9px 18px', border: 'none', borderBottom: '2px solid transparent', background: 'transparent', color: textSecondary, fontSize: 13.5, cursor: 'pointer', marginBottom: -1 },
+      tabActive: { color: 'var(--dsw-alias-link, #2563eb)', borderBottomColor: 'var(--dsw-alias-link, #2563eb)', fontWeight: 600 },
+      pill: { display: 'inline-flex', alignItems: 'center', padding: '5px 13px', borderRadius: 999, fontSize: 12, fontWeight: 500, whiteSpace: 'nowrap', flexShrink: 0, border: borderL2, background: boxBg },
       // 两栏在窄容器下自动堆成单列；单列门槛留够宽度，保证右侧的统计三格不被挤扁。
       twoCol: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 384px), 1fr))', gap: 16, alignItems: 'start' },
       statGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(96px, 1fr))', gap: 12, marginBottom: 0 },
-      stat: { border: '1px solid var(--border, #e5e7eb)', borderRadius: 11, padding: '15px 14px', background: 'var(--bg-subtle, rgba(127,127,127,0.04))', display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 },
+      stat: { border: borderL2, borderRadius: 11, padding: '15px 14px', background: boxBg, display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 },
       statNum: { fontSize: 25, fontWeight: 600, lineHeight: 1.15, letterSpacing: '-0.01em', fontVariantNumeric: 'tabular-nums', whiteSpace: 'normal', overflowWrap: 'anywhere' },
-      statLabel: { fontSize: 12.5, color: 'var(--text-secondary, #6b7280)', lineHeight: 1.4 },
-      divider: { borderTop: '1px solid var(--border, #e5e7eb)', marginTop: 16, paddingTop: 14 },
+      statLabel: { fontSize: 12.5, color: textSecondary, lineHeight: 1.4 },
+      divider: { borderTop: borderL2, marginTop: 16, paddingTop: 14 },
       subhead: { fontSize: 13, fontWeight: 600, margin: '0 0 10px' },
       grid: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '10px 16px' },
       full: { gridColumn: '1 / -1' },
       field: { display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 },
-      fieldLabel: { fontSize: 12, color: 'var(--text-secondary, #6b7280)' },
-      hint: { fontSize: 11, color: 'var(--text-secondary, #6b7280)', margin: 0 },
-      input: { boxSizing: 'border-box', width: '100%', padding: '6px 9px', borderRadius: 7, border: '1px solid var(--border, #d1d5db)', background: 'var(--bg, #fff)', color: 'inherit', fontSize: 13, fontFamily: 'inherit' },
-      area: { boxSizing: 'border-box', width: '100%', padding: '6px 9px', borderRadius: 7, border: '1px solid var(--border, #d1d5db)', background: 'var(--bg, #fff)', color: 'inherit', fontSize: 13, minHeight: 62, fontFamily: 'ui-monospace, monospace', resize: 'vertical' },
-      readonly: { boxSizing: 'border-box', width: '100%', padding: '6px 9px', borderRadius: 7, border: '1px dashed var(--border, #d1d5db)', background: 'var(--bg-subtle, rgba(127,127,127,0.04))', color: 'var(--text, #1f2328)', fontSize: 13 },
-      btn: { padding: '6px 12px', borderRadius: 7, border: '1px solid var(--border, #d1d5db)', background: 'var(--bg, #fff)', color: 'inherit', cursor: 'pointer', fontSize: 12 },
-      primary: { padding: '7px 16px', borderRadius: 7, border: '1px solid #2563eb', background: '#2563eb', color: '#fff', cursor: 'pointer', fontSize: 13, fontWeight: 500 },
-      ok: { color: '#15803d' },
-      bad: { color: '#b91c1c' },
-      warn: { color: '#a16207' },
+      fieldLabel: { fontSize: 12, color: textSecondary },
+      hint: { fontSize: 11, color: textSecondary, margin: 0 },
+      input: { boxSizing: 'border-box', width: '100%', padding: '6px 9px', borderRadius: 7, border: '1px solid var(--dsw-alias-border-l2, #d1d5db)', background: 'var(--dsw-alias-bg-base, #fff)', color: 'var(--dsw-alias-label-primary, inherit)', fontSize: 13, fontFamily: 'inherit' },
+      area: { boxSizing: 'border-box', width: '100%', padding: '6px 9px', borderRadius: 7, border: '1px solid var(--dsw-alias-border-l2, #d1d5db)', background: 'var(--dsw-alias-bg-base, #fff)', color: 'var(--dsw-alias-label-primary, inherit)', fontSize: 13, minHeight: 62, fontFamily: 'ui-monospace, monospace', resize: 'vertical' },
+      readonly: { boxSizing: 'border-box', width: '100%', padding: '6px 9px', borderRadius: 7, border: '1px dashed var(--dsw-alias-border-l2, #d1d5db)', background: boxBg, color: 'var(--dsw-alias-label-primary, #1f2328)', fontSize: 13 },
+      btn: { padding: '6px 12px', borderRadius: 7, border: '1px solid var(--dsw-alias-border-l2, #d1d5db)', background: 'var(--dsw-alias-bg-base, #fff)', color: 'var(--dsw-alias-label-primary, inherit)', cursor: 'pointer', fontSize: 12 },
+      primary: { padding: '7px 16px', borderRadius: 7, border: '1px solid var(--dsw-alias-button-primary-fill, #2563eb)', background: 'var(--dsw-alias-button-primary-fill, #2563eb)', color: 'var(--dsw-alias-label-primary-foreground, #fff)', cursor: 'pointer', fontSize: 13, fontWeight: 500 },
+      ok: { color: 'var(--dpr-ok, #15803d)' },
+      bad: { color: 'var(--dsw-alias-state-error-primary, #b91c1c)' },
+      warn: { color: 'var(--dpr-warn, #a16207)' },
       mono: { fontFamily: 'ui-monospace, monospace', fontSize: 12, whiteSpace: 'pre-wrap', wordBreak: 'break-word', margin: 0 },
-      logBox: { maxHeight: 260, overflowY: 'auto', border: '1px solid var(--border, #e5e7eb)', borderRadius: 7, padding: '6px 8px', fontFamily: 'ui-monospace, monospace', fontSize: 12, lineHeight: 1.7 },
-      logRow: { display: 'flex', gap: 8, borderBottom: '1px solid var(--border, #f3f4f6)' },
+      logBox: { maxHeight: 260, overflowY: 'auto', border: borderL2, borderRadius: 7, padding: '6px 8px', fontFamily: 'ui-monospace, monospace', fontSize: 12, lineHeight: 1.7 },
+      logRow: { display: 'flex', gap: 8, borderBottom: borderL2 },
       table: { width: '100%', borderCollapse: 'collapse', fontSize: 12 },
-      td: { padding: '4px 6px', borderBottom: '1px solid var(--border, #eee)' },
-      th: { padding: '4px 6px', borderBottom: '1px solid var(--border, #eee)', textAlign: 'left', color: 'var(--text-secondary, #6b7280)', fontWeight: 600 },
+      td: { padding: '4px 6px', borderBottom: borderL2 },
+      th: { padding: '4px 6px', borderBottom: borderL2, textAlign: 'left', color: textSecondary, fontWeight: 600 },
       kv: { display: 'grid', gridTemplateColumns: '86px minmax(0, 1fr)', rowGap: 12, columnGap: 14, alignItems: 'baseline' },
-      kvKey: { color: 'var(--text-secondary, #6b7280)', fontSize: 12 },
+      kvKey: { color: textSecondary, fontSize: 12 },
       row: { display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
-      reportBox: { marginTop: 12, border: '1px solid var(--border, #e5e7eb)', borderRadius: 8, padding: '10px 12px', background: 'var(--bg-subtle, rgba(127,127,127,0.04))' },
-      saveBar: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', borderTop: '1px solid var(--border, #e5e7eb)', paddingTop: 14, marginTop: 4 },
+      reportBox: { marginTop: 12, border: borderL2, borderRadius: 8, padding: '10px 12px', background: boxBg },
+      saveBar: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', borderTop: borderL2, paddingTop: 14, marginTop: 4 },
     }
 
     async function api(path, options) {
@@ -292,8 +299,8 @@ window.__ModuleLoader__.load({
         }
       }
 
-      if (error && !data) return h('div', { style: css.wrap }, h('div', { style: css.bad }, error))
-      if (!data || !draft) return h('div', { style: css.wrap }, '正在读取桌宠提醒状态…')
+      if (error && !data) return h('div', { className: 'dpr-root', style: css.wrap }, h('style', null, THEME_CSS), h('div', { style: css.bad }, error))
+      if (!data || !draft) return h('div', { className: 'dpr-root', style: css.wrap }, h('style', null, THEME_CSS), '正在读取桌宠提醒状态…')
 
       const rt = data.runtime
       const cap = rt.capabilities ?? {}
@@ -375,7 +382,8 @@ window.__ModuleLoader__.load({
         )
       const statusBanner = msg ? h('div', { style: { ...css.card, ...(msg.ok ? css.ok : css.bad) } }, msg.text) : null
 
-      return h('div', { style: css.wrap },
+      return h('div', { className: 'dpr-root', style: css.wrap },
+        h('style', null, THEME_CSS),
         h('div', { style: css.cardHead },
           h('div', null,
             h('h1', { style: css.h1 }, '桌宠提醒'),
@@ -535,7 +543,7 @@ window.__ModuleLoader__.load({
               ? h('div', { style: css.sub }, '还没有事件。')
               : h('div', { style: css.logBox }, events.map((ev, i) =>
                   h('div', { key: `${ev.at}-${i}`, style: css.logRow },
-                    h('span', { style: { color: 'var(--text-secondary, #6b7280)', flexShrink: 0 } }, fmtClock(ev.at)),
+                    h('span', { style: { color: textSecondary, flexShrink: 0 } }, fmtClock(ev.at)),
                     h('span', { style: ev.kind === 'warn' ? css.warn : css.ok, flexShrink: 0 }, ev.kind === 'warn' ? '警告' : '事件'),
                     h('span', null, ev.text),
                   ),
