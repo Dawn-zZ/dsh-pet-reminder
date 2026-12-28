@@ -10,56 +10,151 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useCallback } = React
     const API = '/dsh-pet-reminder/api'
 
-    // 只使用 DSH 实际定义在 body 上的 --dsw-alias-* 主题变量；ok/warn 因原生绿色/琥珀色
-    // 在浅底上偏浅，用 .dpr-root 局部变量区分明暗两套色值，并同步原生表单控件的 color-scheme。
-    const THEME_CSS = '.dpr-root{--dpr-ok:#15803d;--dpr-warn:#a16207;color-scheme:light}'
-      + 'body[data-ds-dark-theme] .dpr-root{--dpr-ok:#4ade80;--dpr-warn:#fbbf24;color-scheme:dark}'
-    const textSecondary = 'var(--dsw-alias-label-secondary, #6b7280)'
-    const borderL2 = '1px solid var(--dsw-alias-border-l2, #e5e7eb)'
-    const boxBg = 'var(--dsw-alias-bg-base, rgba(127,127,127,0.04))'
+    const GITHUB_URL = 'https://github.com/Dawn-zZ/dsh-pet-reminder'
+
+    // 只使用 DSH 实际定义在 body 上的 --dsw-alias-* 主题变量，保留明暗两套 color-scheme；
+    // 头部图标、悬停提示、页签与表单焦点样式与家族插件保持同一套规则。
+    const THEME_CSS = [
+      '.dpr-root{color-scheme:light}',
+      'body[data-ds-dark-theme] .dpr-root{color-scheme:dark}',
+      '.dpr-icon-action{position:relative;display:inline-flex;flex:none}',
+      '.dpr-icon-btn{width:32px;height:32px;display:grid;place-items:center;padding:0;border:1px solid var(--dsw-alias-border-l2,#dfe1e5);border-radius:9px;color:var(--dsw-alias-label-secondary,#646a73);background:var(--dsw-alias-bg-layer-1,#fff);text-decoration:none;cursor:pointer;box-sizing:border-box;transition:border-color 140ms ease,color 140ms ease,background-color 140ms ease}',
+      '.dpr-icon-btn:hover:not(:disabled){border-color:#aeb3bb;color:var(--dsw-alias-label-primary,#1f2329);background:var(--dsw-alias-interactive-bg-hover,#f7f8fa)}',
+      '.dpr-icon-btn:disabled{opacity:.5;cursor:default}',
+      '.dpr-icon-btn:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary,#4b7bec);outline-offset:2px}',
+      '.dpr-icon-btn svg{display:block}',
+      '.dpr-icon-tooltip{position:absolute;top:calc(100% + 8px);right:0;z-index:30;width:max-content;max-width:min(240px,80vw);padding:6px 9px;border:1px solid var(--dsw-alias-border-l2,#dfe1e5);border-radius:7px;color:var(--dsw-alias-label-primary,#1f2329);background:var(--dsw-alias-bg-layer-3,#fff);box-shadow:0 8px 24px rgb(31 35 41 / 14%);font-size:11px;line-height:16px;font-weight:500;white-space:nowrap;opacity:0;visibility:hidden;transform:translateY(-3px);pointer-events:none;transition:opacity 140ms ease,transform 140ms ease,visibility 140ms ease}',
+      '.dpr-icon-action:hover .dpr-icon-tooltip,.dpr-icon-action:focus-within .dpr-icon-tooltip{opacity:1;visibility:visible;transform:translateY(0)}',
+      '.dpr-tab:hover{background:var(--dsw-alias-interactive-bg-hover,#f7f8fa);color:var(--dsw-alias-label-primary,#1f2329)}',
+      '.dpr-root input:not([type="checkbox"]),.dpr-root select,.dpr-root textarea{transition:border-color 140ms ease,box-shadow 140ms ease}',
+      '.dpr-root input:not([type="checkbox"]):hover,.dpr-root select:hover,.dpr-root textarea:hover{border-color:#aeb3bb}',
+      '.dpr-root input:not([type="checkbox"]):focus,.dpr-root select:focus,.dpr-root textarea:focus{outline:none;border-color:var(--dsw-alias-state-business-primary,#4b7bec);box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-state-business-primary,#4b7bec) 14%,transparent)}',
+      '.dpr-root input[type="checkbox"]{accent-color:var(--dsw-alias-state-business-primary,#4b7bec)}',
+      '.dpr-btn{transition:filter 140ms ease,opacity 140ms ease}',
+      '.dpr-btn:hover:not(:disabled){filter:brightness(1.08)}',
+      '.dpr-btn:disabled,.dpr-btn-ghost:disabled{opacity:.5;cursor:default}',
+      '.dpr-btn-ghost{transition:border-color 140ms ease,background-color 140ms ease}',
+      '.dpr-btn-ghost:hover:not(:disabled){border-color:#aeb3bb;background:var(--dsw-alias-interactive-bg-hover,#f7f8fa)}',
+    ].join('\n')
+    const textSecondary = 'var(--dsw-alias-label-secondary, #646a73)'
+    const textTertiary = 'var(--dsw-alias-label-tertiary, #8f959e)'
+    const borderL2 = '1px solid var(--dsw-alias-border-l2, #dfe1e5)'
+    const boxBg = 'color-mix(in srgb, currentColor 2%, transparent)'
+
+    /* 家族化设计语言：与大肥鱼人设设置页及主动聊天设置页共用头部、页签、卡片和控件样式。 */
     const css = {
-      wrap: { padding: '26px 30px 40px', maxWidth: 980, color: 'var(--dsw-alias-label-primary, #1f2328)', fontSize: 13.5, lineHeight: 1.65 },
-      h1: { fontSize: 22, fontWeight: 600, margin: '0 0 6px', letterSpacing: '-0.01em' },
-      sub: { color: textSecondary, fontSize: 12.5, margin: 0, lineHeight: 1.65 },
-      card: { border: borderL2, borderRadius: 14, padding: '20px 22px', marginBottom: 16, background: 'var(--dsw-alias-settings-card-fill, var(--dsw-alias-bg-layer-1, transparent))' },
-      cardHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 14 },
-      h2: { fontSize: 15, fontWeight: 600, margin: 0 },
-      tabs: { display: 'flex', gap: 4, borderBottom: borderL2, margin: '20px 0 22px' },
-      tab: { padding: '9px 18px', border: 'none', borderBottom: '2px solid transparent', background: 'transparent', color: textSecondary, fontSize: 13.5, cursor: 'pointer', marginBottom: -1 },
-      tabActive: { color: 'var(--dsw-alias-link, #2563eb)', borderBottomColor: 'var(--dsw-alias-link, #2563eb)', fontWeight: 600 },
-      pill: { display: 'inline-flex', alignItems: 'center', padding: '5px 13px', borderRadius: 999, fontSize: 12, fontWeight: 500, whiteSpace: 'nowrap', flexShrink: 0, border: borderL2, background: boxBg },
+      wrap: {
+        display: 'flex', flexDirection: 'column', gap: '16px', minWidth: 0, width: '100%', maxWidth: 1080,
+        minHeight: 'calc(100vh - 136px)', boxSizing: 'border-box',
+        color: 'var(--dsw-alias-label-primary)', fontSize: 13, lineHeight: 1.5,
+      },
+      heroHeader: {
+        display: 'flex', alignItems: 'center', gap: '14px', padding: '16px 18px',
+        border: '1px solid var(--dsw-alias-border-l2)', borderRadius: '16px',
+        background: 'color-mix(in srgb, var(--dsw-alias-state-business-primary, #4b7bec) 5%, transparent)',
+        flexWrap: 'wrap', boxSizing: 'border-box',
+      },
+      heroBody: { flex: '1 1 260px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '4px' },
+      heroTopRow: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px 12px', flexWrap: 'wrap', minWidth: 0 },
+      heroTitleLine: { display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', minWidth: 0 },
+      h1: { margin: 0, fontSize: '20px', fontWeight: 600, lineHeight: 1.4 },
+      intro: { margin: 0, fontSize: '13px', lineHeight: 1.6, color: textTertiary },
+      heroPill: {
+        fontSize: '12px', fontWeight: 600, padding: '4px 12px', borderRadius: '999px',
+        border: '1px solid var(--dsw-alias-state-success-primary, #389e0d)',
+        color: 'var(--dsw-alias-state-success-primary, #389e0d)', whiteSpace: 'nowrap',
+      },
+      heroPillOff: {
+        fontSize: '12px', fontWeight: 600, padding: '4px 12px', borderRadius: '999px',
+        border: '1px solid var(--dsw-alias-state-warning-primary, #d48806)',
+        color: 'var(--dsw-alias-state-warning-primary, #d48806)', whiteSpace: 'nowrap',
+      },
+      familyActions: { display: 'flex', alignItems: 'center', gap: '8px', flex: 'none' },
+      sub: { color: textTertiary, fontSize: 12, lineHeight: 1.5, margin: 0 },
+      card: {
+        display: 'flex', flexDirection: 'column', gap: '12px', padding: '16px 18px',
+        border: '1px solid var(--dsw-alias-border-l2)', borderRadius: '14px',
+        background: 'color-mix(in srgb, currentColor 2%, transparent)', minWidth: 0, boxSizing: 'border-box',
+      },
+      cardHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px 12px', minWidth: 0, flexWrap: 'wrap' },
+      h2: { fontSize: 15, fontWeight: 600, lineHeight: 1.4, margin: 0 },
+      tabs: {
+        display: 'flex', alignItems: 'center', gap: '4px',
+        borderBottom: '1px solid var(--dsw-alias-border-l2, #dfe1e5)', margin: '2px 0 0',
+      },
+      tab: {
+        padding: '9px 18px', border: 'none', borderBottom: '2px solid transparent', background: 'transparent',
+        color: textTertiary, fontSize: '13.5px', fontWeight: 500, cursor: 'pointer', marginBottom: '-1px', borderRadius: '6px 6px 0 0',
+      },
+      tabActive: {
+        color: 'var(--dsw-alias-state-business-primary, #4b7bec)',
+        borderBottom: '2px solid var(--dsw-alias-state-business-primary, #4b7bec)', fontWeight: 600,
+      },
+      tabPane: { display: 'flex', flexDirection: 'column', gap: '16px', minWidth: 0, width: '100%' },
       // 两栏在窄容器下自动堆成单列；单列门槛留够宽度，保证右侧的统计三格不被挤扁。
       twoCol: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 384px), 1fr))', gap: 16, alignItems: 'start' },
-      statGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(96px, 1fr))', gap: 12, marginBottom: 0 },
-      stat: { border: borderL2, borderRadius: 11, padding: '15px 14px', background: boxBg, display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 },
-      statNum: { fontSize: 25, fontWeight: 600, lineHeight: 1.15, letterSpacing: '-0.01em', fontVariantNumeric: 'tabular-nums', whiteSpace: 'normal', overflowWrap: 'anywhere' },
-      statLabel: { fontSize: 12.5, color: textSecondary, lineHeight: 1.4 },
-      divider: { borderTop: borderL2, marginTop: 16, paddingTop: 14 },
-      subhead: { fontSize: 13, fontWeight: 600, margin: '0 0 10px' },
-      grid: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '10px 16px' },
+      statGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(104px, 1fr))', gap: 8, marginBottom: 0 },
+      stat: {
+        display: 'flex', flexDirection: 'column', gap: 2, padding: '10px 12px', borderRadius: '10px',
+        border: borderL2, background: boxBg, minWidth: 0,
+      },
+      statNum: { fontSize: 24, fontWeight: 600, lineHeight: 1.3, letterSpacing: '-0.01em', fontVariantNumeric: 'tabular-nums', whiteSpace: 'normal', overflowWrap: 'anywhere' },
+      statLabel: { fontSize: 12, color: textTertiary, lineHeight: 1.4 },
+      divider: { borderTop: borderL2, marginTop: 0, paddingTop: 12 },
+      subhead: { fontSize: 14, fontWeight: 600, lineHeight: 1.4, margin: '0 0 10px' },
+      grid: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '10px 16px', minWidth: 0 },
       full: { gridColumn: '1 / -1' },
       field: { display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 },
-      fieldLabel: { fontSize: 12, color: textSecondary },
-      hint: { fontSize: 11, color: textSecondary, margin: 0 },
-      input: { boxSizing: 'border-box', width: '100%', padding: '6px 9px', borderRadius: 7, border: '1px solid var(--dsw-alias-border-l2, #d1d5db)', background: 'var(--dsw-alias-bg-base, #fff)', color: 'var(--dsw-alias-label-primary, inherit)', fontSize: 13, fontFamily: 'inherit' },
-      area: { boxSizing: 'border-box', width: '100%', padding: '6px 9px', borderRadius: 7, border: '1px solid var(--dsw-alias-border-l2, #d1d5db)', background: 'var(--dsw-alias-bg-base, #fff)', color: 'var(--dsw-alias-label-primary, inherit)', fontSize: 13, minHeight: 62, fontFamily: 'ui-monospace, monospace', resize: 'vertical' },
-      readonly: { boxSizing: 'border-box', width: '100%', padding: '6px 9px', borderRadius: 7, border: '1px dashed var(--dsw-alias-border-l2, #d1d5db)', background: boxBg, color: 'var(--dsw-alias-label-primary, #1f2328)', fontSize: 13 },
-      btn: { padding: '6px 12px', borderRadius: 7, border: '1px solid var(--dsw-alias-border-l2, #d1d5db)', background: 'var(--dsw-alias-bg-base, #fff)', color: 'var(--dsw-alias-label-primary, inherit)', cursor: 'pointer', fontSize: 12 },
-      primary: { padding: '7px 16px', borderRadius: 7, border: '1px solid var(--dsw-alias-button-primary-fill, #2563eb)', background: 'var(--dsw-alias-button-primary-fill, #2563eb)', color: 'var(--dsw-alias-label-primary-foreground, #fff)', cursor: 'pointer', fontSize: 13, fontWeight: 500 },
-      ok: { color: 'var(--dpr-ok, #15803d)' },
-      bad: { color: 'var(--dsw-alias-state-error-primary, #b91c1c)' },
-      warn: { color: 'var(--dpr-warn, #a16207)' },
+      fieldLabel: { fontSize: 12, color: textSecondary, lineHeight: 1.4 },
+      checkLabel: { display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13, lineHeight: 1.5, minHeight: 30 },
+      hint: { fontSize: 11, color: textTertiary, margin: 0, lineHeight: 1.5 },
+      input: {
+        boxSizing: 'border-box', width: '100%', maxWidth: '100%', padding: '6px 10px', borderRadius: 8,
+        border: borderL2, background: 'transparent', color: 'inherit', fontSize: 13, fontFamily: 'inherit',
+      },
+      area: {
+        display: 'block', boxSizing: 'border-box', width: '100%', maxWidth: '100%', padding: '8px 10px',
+        borderRadius: 8, border: borderL2, background: 'transparent', color: 'inherit', fontSize: 13,
+        lineHeight: 1.6, minHeight: 88, fontFamily: 'inherit', resize: 'vertical',
+      },
+      readonly: {
+        boxSizing: 'border-box', width: '100%', padding: '6px 10px', borderRadius: 8,
+        border: borderL2, background: boxBg, color: 'inherit', fontSize: 13,
+      },
+      btn: {
+        padding: '6px 12px', borderRadius: 8, border: borderL2, background: 'transparent',
+        color: 'inherit', cursor: 'pointer', fontSize: 13,
+      },
+      primary: {
+        padding: '7px 20px', borderRadius: 9, border: '1px solid var(--dsw-alias-state-business-primary, #247bbf)',
+        background: 'var(--dsw-alias-state-business-primary, #247bbf)', color: '#fff', cursor: 'pointer', fontSize: 13, fontWeight: 600,
+      },
+      ok: { color: 'var(--dsw-alias-state-success-primary, #389e0d)' },
+      bad: { color: 'var(--dsw-alias-state-error-primary, #d4380d)' },
+      warn: { color: 'var(--dsw-alias-state-warning-primary, #d48806)' },
       mono: { fontFamily: 'ui-monospace, monospace', fontSize: 12, whiteSpace: 'pre-wrap', wordBreak: 'break-word', margin: 0 },
-      logBox: { maxHeight: 260, overflowY: 'auto', border: borderL2, borderRadius: 7, padding: '6px 8px', fontFamily: 'ui-monospace, monospace', fontSize: 12, lineHeight: 1.7 },
-      logRow: { display: 'flex', gap: 8, borderBottom: borderL2 },
+      logBox: {
+        maxHeight: 260, overflowY: 'auto', border: borderL2, borderRadius: 10, padding: '8px 10px',
+        background: boxBg, fontFamily: 'ui-monospace, monospace', fontSize: 12, lineHeight: 1.7,
+      },
+      logRow: { display: 'flex', gap: 8, borderBottom: borderL2, padding: '3px 0' },
       table: { width: '100%', borderCollapse: 'collapse', fontSize: 12 },
-      td: { padding: '4px 6px', borderBottom: borderL2 },
-      th: { padding: '4px 6px', borderBottom: borderL2, textAlign: 'left', color: textSecondary, fontWeight: 600 },
-      kv: { display: 'grid', gridTemplateColumns: '86px minmax(0, 1fr)', rowGap: 12, columnGap: 14, alignItems: 'baseline' },
+      td: { padding: '5px 8px', borderBottom: borderL2 },
+      th: { padding: '5px 8px', borderBottom: borderL2, textAlign: 'left', color: textSecondary, fontWeight: 600 },
+      kv: { display: 'grid', gridTemplateColumns: '86px minmax(0, 1fr)', rowGap: 10, columnGap: 14, alignItems: 'baseline' },
       kvKey: { color: textSecondary, fontSize: 12 },
-      row: { display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
-      reportBox: { marginTop: 12, border: borderL2, borderRadius: 8, padding: '10px 12px', background: boxBg },
-      saveBar: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', borderTop: borderL2, paddingTop: 14, marginTop: 4 },
+      reportBox: { marginTop: 0, border: borderL2, borderRadius: 10, padding: '10px 12px', background: boxBg },
+      saveBar: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
+    }
+    const ICON_REFRESH = ['M21 12a9 9 0 1 1-2.64-6.36', 'M21 3v6h-6']
+    const ICON_RELOAD = ['M20 11a8 8 0 1 0-2.3 6.1', 'M20 4v7h-7', 'M12 8v5l3 2']
+    const ICON_GITHUB = ['M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21']
+
+    function Glyph(paths) {
+      return h('svg', {
+        width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+        strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true', focusable: 'false',
+      }, paths.map((d, i) => h('path', { key: i, d })))
     }
 
     async function api(path, options) {
@@ -165,7 +260,7 @@ window.__ModuleLoader__.load({
     }
 
     const Check = ({ checked, onChange, children }) =>
-      h('label', { style: { ...css.row, cursor: 'pointer' } }, h('input', { type: 'checkbox', checked: !!checked, onChange: (e) => onChange(e.target.checked) }), h('span', null, children))
+      h('label', { style: css.checkLabel }, h('input', { type: 'checkbox', checked: !!checked, onChange: (e) => onChange(e.target.checked) }), h('span', null, children))
 
     const Num = ({ value, onChange, min, max, step = 1 }) =>
       h('input', { type: 'number', min, max, step, value, style: css.input, onChange: (e) => onChange(e.target.value) })
@@ -223,6 +318,7 @@ window.__ModuleLoader__.load({
       const [report, setReport] = useState(null)
       const [clock, setClock] = useState(() => Date.now())
       const [tab, setTab] = useState('overview')
+      const [reloadBusy, setReloadBusy] = useState(false)
 
       useEffect(() => {
         const timer = setInterval(() => setClock(Date.now()), 1000)
@@ -245,6 +341,20 @@ window.__ModuleLoader__.load({
         const timer = setInterval(() => load(false), 5000)
         return () => clearInterval(timer)
       }, [load])
+
+      const reloadPlugin = useCallback(() => {
+        if (reloadBusy) return
+        setReloadBusy(true)
+        setMsg(null)
+        api('/reload', { method: 'POST', body: '{}' })
+          .then(() => {
+            setMsg({ ok: true, text: '已重载，正在同步设置。' })
+            return new Promise((resolve) => setTimeout(resolve, 1200))
+          })
+          .then(() => load(true))
+          .catch((e) => setMsg({ ok: false, text: `重载失败：${e.message}` }))
+          .finally(() => setReloadBusy(false))
+      }, [reloadBusy, load])
 
       const set = (key) => (value) => setDraft((d) => ({ ...d, [key]: value }))
       const setDelay = (key, idx) => (value) => setDraft((d) => {
@@ -384,26 +494,58 @@ window.__ModuleLoader__.load({
 
       return h('div', { className: 'dpr-root', style: css.wrap },
         h('style', null, THEME_CSS),
-        h('div', { style: css.cardHead },
-          h('div', null,
-            h('h1', { style: css.h1 }, '桌宠提醒'),
-            h('p', { style: css.sub }, '喝水提醒与久坐提醒。点击宠物一下或右键「我喝水了（已喝/目标）」等于确认喝水，不是暂停。所有数据只存本地，重启 DSH 不清零。'),
+        h('div', { style: css.heroHeader },
+          h(SettingsIcon, { size: 42 }),
+          h('div', { style: css.heroBody },
+            h('div', { style: css.heroTopRow },
+              h('div', { style: css.heroTitleLine },
+                h('h1', { style: css.h1 }, '桌宠提醒'),
+                h('span', { style: rt.petAvailable && gate.open ? css.heroPill : css.heroPillOff }, gateText),
+              ),
+              h('div', { style: css.familyActions },
+                h('span', { className: 'dpr-icon-action' },
+                  h('button', {
+                    type: 'button', className: 'dpr-icon-btn', disabled: busy, 'aria-label': '重新读取', 'aria-describedby': 'dpr-tip-refresh',
+                    onClick: () => load(true),
+                  }, Glyph(ICON_REFRESH)),
+                  h('span', { id: 'dpr-tip-refresh', role: 'tooltip', className: 'dpr-icon-tooltip' }, '重新读取'),
+                ),
+                h('span', { className: 'dpr-icon-action' },
+                  h('button', {
+                    type: 'button', className: 'dpr-icon-btn', disabled: busy || reloadBusy, 'aria-label': '重载插件', 'aria-describedby': 'dpr-tip-reload',
+                    onClick: reloadPlugin,
+                  }, Glyph(ICON_RELOAD)),
+                  h('span', { id: 'dpr-tip-reload', role: 'tooltip', className: 'dpr-icon-tooltip' }, reloadBusy ? '重载中…' : '重载插件'),
+                ),
+                h('span', { className: 'dpr-icon-action' },
+                  h('a', {
+                    className: 'dpr-icon-btn', href: GITHUB_URL, target: '_blank', rel: 'noopener noreferrer',
+                    'aria-label': '帮助与反馈 · 前往 GitHub', 'aria-describedby': 'dpr-tip-github',
+                  }, Glyph(ICON_GITHUB)),
+                  h('span', { id: 'dpr-tip-github', role: 'tooltip', className: 'dpr-icon-tooltip' }, '帮助与反馈 · 前往 GitHub'),
+                ),
+              ),
+            ),
+            h('p', { style: css.intro }, '喝水提醒与久坐提醒。点击宠物一下或右键「我喝水了（已喝/目标）」等于确认喝水，不是暂停。所有数据只存本地，重启 DSH 不清零。'),
           ),
-          h('span', { style: { ...css.pill, ...(rt.petAvailable && gate.open ? css.ok : css.warn) } }, gateText),
         ),
         data.warnings?.length ? h('div', { style: { ...css.card, ...css.warn } }, `配置警告：${data.warnings.join('；')}`) : null,
-        h('div', { style: css.tabs }, tabs.map((t) =>
-          h('button', { key: t.id, style: { ...css.tab, ...(tab === t.id ? css.tabActive : {}) }, onClick: () => setTab(t.id) }, t.label),
+        h('div', { style: css.tabs, role: 'tablist', 'aria-label': '桌宠提醒设置分组' }, tabs.map((t) =>
+          h('button', {
+            key: t.id, id: 'dpr-tab-' + t.id, type: 'button', role: 'tab', 'aria-selected': tab === t.id,
+            'aria-controls': 'dpr-pane-' + t.id, className: 'dpr-tab',
+            style: { ...css.tab, ...(tab === t.id ? css.tabActive : {}) }, onClick: () => setTab(t.id),
+          }, t.label),
         )),
 
-        tab === 'overview' ? h('div', { style: css.twoCol },
+        tab === 'overview' ? h('div', { style: css.twoCol, role: 'tabpanel', id: 'dpr-pane-overview', 'aria-labelledby': 'dpr-tab-overview' },
           h('div', { style: css.card },
             h('div', { style: css.cardHead },
               h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' } },
                 h('h2', { style: css.h2 }, '今日小结'),
                 h('span', { style: css.sub }, stats.date),
               ),
-              h('button', { style: css.btn, onClick: clearStats, disabled: busy }, '清空今日统计'),
+              h('button', { type: 'button', className: 'dpr-btn-ghost', style: css.btn, onClick: clearStats, disabled: busy }, '清空今日统计'),
             ),
             h('div', { style: css.statGrid },
               h('div', { style: css.stat }, h('div', { style: css.statNum }, `${stats.water}/${goal}`), h('div', { style: css.statLabel }, '喝水杯数')),
@@ -419,7 +561,7 @@ window.__ModuleLoader__.load({
             ),
           ),
           h('div', { style: css.card },
-            h('div', { style: css.cardHead }, h('h2', { style: css.h2 }, '运行状态'), h('button', { style: css.btn, onClick: () => load(true), disabled: busy }, '刷新')),
+            h('div', { style: css.cardHead }, h('h2', { style: css.h2 }, '运行状态'), h('button', { type: 'button', className: 'dpr-btn-ghost', style: css.btn, onClick: () => load(true), disabled: busy }, '刷新')),
             h('div', { style: css.kv },
               h(KV, { label: '总闸' }, h('b', { style: rt.petAvailable && gate.open ? css.ok : css.warn }, gateText)),
               rt.paused ? h(KV, { label: '临时暂停' }, `还剩 ${rt.pauseRemaining}`) : null,
@@ -434,7 +576,7 @@ window.__ModuleLoader__.load({
           ),
         ) : null,
 
-        tab === 'config' ? h('div', null,
+        tab === 'config' ? h('div', { style: css.tabPane, role: 'tabpanel', id: 'dpr-pane-config', 'aria-labelledby': 'dpr-tab-config' },
           h('div', { style: css.card },
             h('div', { style: css.cardHead }, h('h2', { style: css.h2 }, '宠物')),
             h('div', { style: css.grid },
@@ -503,19 +645,19 @@ window.__ModuleLoader__.load({
 
           h('div', { style: css.card },
             h('div', { style: css.saveBar },
-              h('button', { style: css.primary, onClick: save, disabled: busy }, busy ? '保存中…' : '保存设置'),
+              h('button', { type: 'button', className: 'dpr-btn', style: css.primary, onClick: save, disabled: busy }, busy ? '保存中…' : '保存设置'),
               h('span', { style: css.hint }, '保存后静默重置当前轮次，从保存时刻重新计时；只改每日目标不会重置倒计时。'),
             ),
             msg ? h('div', { style: { ...(msg.ok ? css.ok : css.bad), marginTop: 10 } }, msg.text) : null,
           ),
         ) : null,
 
-        tab === 'diagnostics' ? h('div', null,
+        tab === 'diagnostics' ? h('div', { style: css.tabPane, role: 'tabpanel', id: 'dpr-pane-diagnostics', 'aria-labelledby': 'dpr-tab-diagnostics' },
           statusBanner,
           h('div', { style: css.card },
             h('div', { style: css.cardHead },
               h('h2', { style: css.h2 }, '一键体检'),
-              h('button', { style: css.primary, onClick: selfcheck, disabled: busy }, busy ? '检查中…' : '开始体检'),
+              h('button', { type: 'button', className: 'dpr-btn', style: css.primary, onClick: selfcheck, disabled: busy }, busy ? '检查中…' : '开始体检'),
             ),
             h('p', { style: css.sub }, '检查桌宠接口、提醒动作和右键菜单是否正常，会短暂试播动作。'),
             report ? renderReport(report, rt) : null,

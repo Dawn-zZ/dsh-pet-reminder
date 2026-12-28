@@ -19,8 +19,47 @@ import { join } from 'node:path'
 export const ROUTE = '/dsh-pet-reminder'
 export const API = `${ROUTE}/api`
 export const MENU_OWNER = '桌宠提醒'
+const PLUGIN_NAME = 'dsh-pet-reminder'
 const CORE_INTERFACES = ['lock', 'release', 'broadcast', 'bubbleClear', 'menuSet', 'menuEvents']
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+/* 重载入口只允许本机同源页面调用；判定方式与主动聊天插件一致。 */
+export function isLoopbackRequest(request) {
+  const address = request?.socket?.remoteAddress
+  const okAddress = address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1' || address === undefined
+  if (!okAddress) return false
+  const host = request?.headers?.host
+  if (typeof host !== 'string') return true
+  try {
+    const hostname = new URL(`http://${host}`).hostname
+    return hostname === '127.0.0.1' || hostname === 'localhost' || hostname === '[::1]' || hostname === '::1'
+  } catch {
+    return false
+  }
+}
+
+export function isSameOriginRequest(request) {
+  if (request?.headers?.['sec-fetch-site'] === 'cross-site') return false
+  const origin = request?.headers?.origin
+  if (typeof origin !== 'string' || origin.length === 0) return true
+  let parsed
+  try {
+    parsed = new URL(origin)
+  } catch {
+    return false
+  }
+  const okHost = parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost' || parsed.hostname === '[::1]' || parsed.hostname === '::1'
+  if (!okHost) return false
+  const host = request?.headers?.host
+  if (typeof host === 'string' && host.length > 0) {
+    try {
+      if (new URL(`http://${host}`).port !== parsed.port) return false
+    } catch {
+      return false
+    }
+  }
+  return true
+}
 
 export function createRuntime({ ctx, logger = console } = {}) {
   const webServer = ctx?.webServer ?? ctx?.get?.('webServer')
@@ -605,6 +644,31 @@ export function createRuntime({ ctx, logger = console } = {}) {
       const sub = url.pathname.slice(API.length)
       if (req.method === 'GET' && sub === '/health') return json(res, 200, { ok: true, pid: process.pid })
       if (req.method === 'GET' && sub === '/state') return json(res, 200, getState())
+      if (req.method === 'POST' && sub === '/reload') {
+        if (!isLoopbackRequest(req)) return json(res, 403, { ok: false, reason: '仅允许本机请求' })
+        if (!isSameOriginRequest(req)) return json(res, 403, { ok: false, reason: '不允许跨源请求' })
+        const hmr = ctx?.get?.('hmr')
+        if (!hmr || typeof hmr.reconcileProfile !== 'function') {
+          return json(res, 501, { ok: false, reason: '当前宿主不支持热重载，请重启 DSH' })
+        }
+        try {
+          const run = typeof hmr.runExclusive === 'function'
+            ? hmr.runExclusive(() => hmr.reconcileProfile([PLUGIN_NAME]))
+            : hmr.reconcileProfile([PLUGIN_NAME])
+          const report = await run
+          return json(res, 200, {
+            ok: true,
+            result: {
+              warnings: Array.isArray(report?.warnings) ? report.warnings : [],
+              pending: Array.isArray(report?.pending) ? report.pending : [],
+              restartReason: report?.restartReason || '',
+            },
+          })
+        } catch (err) {
+          warn(`重载失败：${err?.message ?? err}`)
+          return json(res, 500, { ok: false, reason: String(err?.message ?? err) })
+        }
+      }
       if (req.method === 'POST' && sub === '/config') {
         const text = await readBody(req)
         let parsed
