@@ -1,4 +1,6 @@
 {
-  "name": "Pet Reminders",
-  "description": "Water and sitting reminders using dsh-pet animations and speech bubbles."
+  "meta": {
+    "title": "Pet Reminders",
+    "description": "Water and sitting reminders for dsh-pet: plays animations and speech bubbles through public dsh-pet APIs, remembers the pet's spot before moving and returns it afterwards. No LLM calls or data uploads. Configure intervals and run a check in Settings → Pet Reminders."
+  }
 }

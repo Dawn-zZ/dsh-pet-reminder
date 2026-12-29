@@ -162,6 +162,7 @@ export class SittingMachine {
     if (this._stale(seq) || handle(r)) return
 
     if (idx >= 1) {
+      await this.actor.captureHome()
       r = await this.actor.move(this.actor.center, { durationMs: 900 })
       if (this._stale(seq) || handle(r)) return
     }
@@ -261,6 +262,7 @@ export class SittingMachine {
     this.stageBusy = false
     this.lightBusy = false
     this.actor.stop('sitting')
+    this.actor.returnHome('sitting').catch(() => {})
     if (!wasDebug) this.stats.record('stand', now)
     this.log(wasDebug ? '调试久坐：检测到活动信号，静默收尾' : '久坐：检测到活动信号，静默重置')
   }

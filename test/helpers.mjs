@@ -2,10 +2,12 @@ export class FakeActor {
   constructor() {
     this.held = false
     this.owner = null
-    this.home = { x: 0.5, y: 0.5 }
+    this.home = { x: 0.18, y: 0.78 }
     this.edge = { x: 0.12, y: 0.5 }
     this.center = { x: 0.5, y: 0.5 }
     this.calls = []
+    this.hasHomePose = false
+    this.movedAway = false
     this.preemptNext = false
     this.preemptCause = 'preempted'
     this.auto = true
@@ -56,7 +58,22 @@ export class FakeActor {
 
   async move(pos) {
     this.calls.push(['move', pos])
-    return this._maybePreempt() ?? { ok: true }
+    const r = this._maybePreempt()
+    if (!r && pos === this.home) this.movedAway = false
+    else if (!r && (pos === this.center || pos === this.edge)) this.movedAway = true
+    return r ?? { ok: true }
+  }
+
+  async captureHome() {
+    this.calls.push(['captureHome'])
+    this.hasHomePose = true
+    return this.home
+  }
+
+  async returnHome(owner) {
+    if (!this.movedAway || !this.hasHomePose) return { ok: true, skipped: true }
+    this.calls.push(['returnHome', owner])
+    return this.move(this.home)
   }
 
   async play(actionKey) {

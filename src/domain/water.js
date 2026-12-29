@@ -143,6 +143,7 @@ export class WaterMachine {
     if (this._stale(seq) || handle(r)) return
 
     if (idx === 2) {
+      await this.actor.captureHome()
       r = await this.actor.move(this.actor.center, { durationMs: 900 })
       if (this._stale(seq) || handle(r)) return
     }
@@ -205,9 +206,11 @@ export class WaterMachine {
 
   _cheer() {
     this.actor
-      .acquire('water')
+      .returnHome('water')
       .then(async (res) => {
         if (!res?.ok) return
+        const held = await this.actor.acquire('water')
+        if (!held?.ok) return
         try {
           await this.actor.say(pickBubble('waterDone', {
             n: this.stats.summary().water,
@@ -266,7 +269,10 @@ export class WaterMachine {
     this.debug = false
     this.stageBusy = false
     this.nextWaterAt = now + this._intervalMs()
-    if (had) this.actor.stop('water')
+    if (had) {
+      this.actor.stop('water')
+      this.actor.returnHome('water').catch(() => {})
+    }
   }
 
   /** 总闸临时关闭时冻结倒计时，不把剩余时间重置成一整段；进行中的轮次仍静默收尾。 */
@@ -279,7 +285,10 @@ export class WaterMachine {
     this.stageBusy = false
     this.hiddenUntil = 0
     this.nextWaterAt = Math.max(this.nextWaterAt, now)
-    if (had) this.actor.stop('water')
+    if (had) {
+      this.actor.stop('water')
+      this.actor.returnHome('water').catch(() => {})
+    }
   }
 
   dispose(now = this.now()) {

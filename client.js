@@ -410,7 +410,8 @@ window.__ModuleLoader__.load({
       }
 
       if (error && !data) return h('div', { className: 'dpr-root', style: css.wrap }, h('style', null, THEME_CSS), h('div', { style: css.bad }, error))
-      if (!data || !draft) return h('div', { className: 'dpr-root', style: css.wrap }, h('style', null, THEME_CSS), '正在读取桌宠提醒状态…')
+      if (!data || !draft) return h('div', { className: 'dpr-root', style: css.wrap }, h('style', null, THEME_CSS),
+        h('p', { style: { font: 'inherit', fontSize: '12px', lineHeight: 1.6, color: 'var(--dsw-alias-label-tertiary, #8f959e)', margin: 0 } }, '正在读取配置…'))
 
       const rt = data.runtime
       const cap = rt.capabilities ?? {}
